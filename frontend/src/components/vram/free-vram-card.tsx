@@ -37,35 +37,37 @@ export function FreeVramCard() {
 
   return (
     <Card size="sm" className="[--card-spacing:--spacing(2)]">
-      <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Free VRAM</span>
-        <div className="flex flex-wrap gap-2">
-          {ACTIONS.map((a) => (
-            <Button key={a.target} size="sm" variant="outline" disabled={pending} onClick={() => run(a.target)}>
-              {a.label}
-              {a.target === "whisper" && (
-                <IdleTimer active={status?.whisper.loaded} seconds={status?.whisper.unload_in_s} busy={status?.busy} />
-              )}
-              {a.target === "comfyui_stop" && (
-                <IdleTimer active={status?.comfyui.running} seconds={status?.comfyui.unload_in_s} busy={status?.busy} />
-              )}
-            </Button>
-          ))}
-          <AlertDialog>
-            <AlertDialogTrigger render={<Button size="sm" variant="destructive" disabled={pending}>Unload everything</Button>} />
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Unload everything?</AlertDialogTitle>
-                <AlertDialogDescription>Whisper is unloaded and ComfyUI is stopped. Both reload on the next request.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => run("all")}>Unload</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+      <CardContent className="flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Free VRAM</span>
+          <div className="flex flex-wrap gap-2">
+            {ACTIONS.map((a) => (
+              <Button key={a.target} size="sm" variant="outline" disabled={pending} onClick={() => run(a.target)}>
+                {a.label}
+                {a.target === "whisper" && (
+                  <IdleTimer active={status?.whisper.loaded} seconds={status?.whisper.unload_in_s} busy={status?.busy} />
+                )}
+                {a.target === "comfyui_stop" && (
+                  <IdleTimer active={status?.comfyui.running} seconds={status?.comfyui.unload_in_s} busy={status?.busy} />
+                )}
+              </Button>
+            ))}
+            <AlertDialog>
+              <AlertDialogTrigger render={<Button size="sm" variant="destructive" disabled={pending}>Unload everything</Button>} />
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Unload everything?</AlertDialogTitle>
+                  <AlertDialogDescription>Whisper is unloaded and ComfyUI is stopped. Both reload on the next request.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => run("all")}>Unload</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
-        <CardDescription className="w-full text-xs">
+        <CardDescription className="text-xs">
           {status ? `Auto-unload after ${Math.round(status.whisper.idle_timeout_s / 60)} min idle (Whisper), ${Math.round(status.comfyui.idle_timeout_s / 60)} min (ComfyUI). ` : ""}
           Manual unload is refused while a request runs.
         </CardDescription>
