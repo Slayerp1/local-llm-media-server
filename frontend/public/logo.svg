@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="local-llm-media-server">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <!-- server chip -->
+  <rect x="14" y="14" width="36" height="36" rx="7" fill="none" stroke="#fff" stroke-width="3"/>
+  <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+    <path d="M24 8v6M32 8v6M40 8v6M24 50v6M32 50v6M40 50v6M8 24h6M8 32h6M8 40h6M50 24h6M50 32h6M50 40h6"/>
+  </g>
+  <!-- waveform (speech) + play (media) -->
+  <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+    <path d="M21 28v8M26 25v14"/>
+  </g>
+  <path d="M33 24l11 8-11 8z" fill="#fff"/>
+</svg>

@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
+import { AudioLines, Image, Server } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { LogName } from "@/api/types"
 import { useUi } from "@/context/ui-context"
@@ -32,7 +33,10 @@ export function LogPanel() {
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Tabs value={logName} onValueChange={(v) => { stick.current = true; setLogName(v as LogName) }}>
           <TabsList>
-            {(["whisper", "server", "comfyui"] as const).map((n) => <TabsTrigger key={n} value={n}>{n}</TabsTrigger>)}
+            {(["whisper", "server", "comfyui"] as const).map((n) => {
+              const Icon = { whisper: AudioLines, server: Server, comfyui: Image }[n]
+              return <TabsTrigger key={n} value={n}><Icon aria-hidden />{n}</TabsTrigger>
+            })}
           </TabsList>
         </Tabs>
         <span className="flex-1" />

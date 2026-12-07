@@ -1,3 +1,4 @@
+import { FileAudio, Image } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useUi, type HistoryTab } from "@/context/ui-context"
 import { ImagesTable } from "./images-table"
@@ -8,8 +9,8 @@ export function HistoryPanel() {
   return (
     <Tabs value={historyTab} onValueChange={(v) => setHistoryTab(v as HistoryTab)}>
       <TabsList className="mb-2">
-        <TabsTrigger value="transcriptions">transcriptions</TabsTrigger>
-        <TabsTrigger value="images">images</TabsTrigger>
+        <TabsTrigger value="transcriptions"><FileAudio aria-hidden />transcriptions</TabsTrigger>
+        <TabsTrigger value="images"><Image aria-hidden />images</TabsTrigger>
       </TabsList>
       <TabsContent value="transcriptions"><TranscriptionsTable /></TabsContent>
       <TabsContent value="images"><ImagesTable /></TabsContent>
