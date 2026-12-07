@@ -1,0 +1,286 @@
+"""Offline tests of the ComfyUI client (mocked HTTP) and the image service (fake ComfyUI): no GPU needed."""
+import base64
+import json
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+import httpx
+
+from media_server.comfy.client import ComfyClient
+from media_server.comfy.images import ImageJob, ImageService, parse_size
+from media_server.comfy.workflows import WorkflowFactory
+from media_server.config import Settings
+from media_server.core.errors import QueueFull, ServiceError
+from media_server.core.events import IMAGE, EventBus
+from media_server.core.gpu import GpuCoordinator, GpuResource
+
+PNG = b"\x89PNG-fake"
+REAL_ASYNC_CLIENT = httpx.AsyncClient
+
+
+def mock_comfy(handler):
+    """Routes every httpx call made by ComfyClient to `handler` (and makes its polling sleeps instant)."""
+    transport = httpx.MockTransport(handler)
+    return (patch("media_server.comfy.client.httpx.AsyncClient",
+                  lambda **kw: REAL_ASYNC_CLIENT(transport=transport, **kw)),
+            patch("media_server.comfy.client.httpx.get",
+                  lambda url, **kw: httpx.Client(transport=transport).get(url, **kw)),
+            patch("media_server.comfy.client.asyncio.sleep", new=AsyncMock()))
+
+
+class MockedHttpTestCase(unittest.IsolatedAsyncioTestCase):
+    def use(self, handler):
+        for p in mock_comfy(handler):
+            p.start()
+            self.addCleanup(p.stop)
+        self.requests = []
+
+    def client(self, running=lambda: True, timeout=600):
+        return ComfyClient(Settings(comfy_port=8189, image_timeout=timeout), running)
+
+
+def history_ok(pid="p1"):
+    return {pid: {"status": {"status_str": "success", "messages": []},
+                  "outputs": {"9": {"images": [{"filename": "a.png", "subfolder": "media", "type": "output"}]}}}}
+
+
+class GenerateTests(MockedHttpTestCase):
+    async def test_queues_polls_and_downloads_the_png(self):
+        polls = {"n": 0}
+
+        def handler(req):
+            self.requests.append((req.method, req.url.path))
+            if req.url.path == "/prompt":
+                self.assertEqual(json.loads(req.content), {"prompt": {"1": "wf"}})
+                return httpx.Response(200, json={"prompt_id": "p1"})
+            if req.url.path == "/history/p1":
+                polls["n"] += 1
+                return httpx.Response(200, json={} if polls["n"] < 3 else history_ok())
+            if req.url.path == "/view":
+                self.assertEqual(dict(req.url.params), {"filename": "a.png", "subfolder": "media", "type": "output"})
+                return httpx.Response(200, content=PNG)
+            return httpx.Response(404)
+        self.use(handler)
+        self.assertEqual(await self.client().generate({"1": "wf"}), PNG)
+        self.assertEqual(polls["n"], 3)                   # kept polling until the job finished
+
+    async def test_rejected_workflow_is_a_400(self):
+        self.use(lambda req: httpx.Response(400, text="invalid prompt: missing node"))
+        with self.assertRaises(ServiceError) as cm:
+            await self.client().generate({})
+        self.assertEqual(cm.exception.status, 400)
+        self.assertIn("missing node", cm.exception.detail)
+
+    async def test_failed_generation_is_a_502_with_the_reason(self):
+        def handler(req):
+            if req.url.path == "/prompt":
+                return httpx.Response(200, json={"prompt_id": "p1"})
+            return httpx.Response(200, json={"p1": {"status": {"status_str": "error", "messages": [["x", "OOM"]]}}})
+        self.use(handler)
+        with self.assertRaises(ServiceError) as cm:
+            await self.client().generate({})
+        self.assertEqual(cm.exception.status, 502)
+        self.assertIn("OOM", cm.exception.detail)
+
+    async def test_comfy_dying_mid_generation_is_a_502(self):
+        self.use(lambda req: httpx.Response(200, json={"prompt_id": "p1"}))
+        with self.assertRaises(ServiceError) as cm:
+            await self.client(running=lambda: False).generate({})
+        self.assertEqual((cm.exception.status, cm.exception.detail), (502, "ComfyUI stopped running during generation"))
+
+    async def test_timeout_is_a_504(self):
+        def handler(req):
+            if req.url.path == "/prompt":
+                return httpx.Response(200, json={"prompt_id": "p1"})
+            return httpx.Response(200, json={})              # never finishes
+        self.use(handler)
+        with self.assertRaises(ServiceError) as cm:
+            await self.client(timeout=0).generate({})
+        self.assertEqual(cm.exception.status, 504)
+
+
+class WaitReadyTests(MockedHttpTestCase):
+    async def test_returns_once_comfy_answers(self):
+        calls = {"n": 0}
+
+        def handler(req):
+            calls["n"] += 1
+            if calls["n"] < 3:
+                raise httpx.ConnectError("not up yet")
+            return httpx.Response(200, json={})
+        self.use(handler)
+        await self.client().wait_ready(died=lambda: False)
+        self.assertEqual(calls["n"], 3)
+
+    async def test_process_exit_during_startup_is_a_502(self):
+        self.use(lambda req: httpx.Response(500))
+        with self.assertRaises(ServiceError) as cm:
+            await self.client().wait_ready(died=lambda: True)
+        self.assertEqual(cm.exception.status, 502)
+
+    async def test_gives_up_with_a_504(self):
+        self.use(lambda req: httpx.Response(503))
+        with self.assertRaises(ServiceError) as cm:
+            await self.client().wait_ready(died=lambda: False, attempts=3)
+        self.assertEqual(cm.exception.status, 504)
+
+
+class FreeAndLastModelTests(MockedHttpTestCase):
+    async def test_free_asks_comfy_to_unload_models(self):
+        seen = {}
+
+        def handler(req):
+            seen.update(path=req.url.path, body=json.loads(req.content))
+            return httpx.Response(200)
+        self.use(handler)
+        await self.client().free()
+        self.assertEqual(seen, {"path": "/free", "body": {"unload_models": True, "free_memory": True}})
+
+    async def test_free_swallows_connection_errors(self):
+        def handler(req):
+            raise httpx.ConnectError("down")
+        self.use(handler)
+        await self.client().free()                        # must not raise
+
+    def test_last_model_reads_checkpoint_or_gguf_unet(self):
+        def hist(node):
+            return {"1": {"prompt": [0, "id", {"4": node}]}}
+        for node, expected in (
+                ({"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "sdxl.safetensors"}}, "sdxl.safetensors"),
+                ({"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": "flux.gguf"}}, "flux.gguf"),
+                ({"class_type": "KSampler", "inputs": {}}, None)):
+            for p in mock_comfy(lambda req, h=hist(node): httpx.Response(200, json=h)):
+                p.start()
+                self.addCleanup(p.stop)
+            self.assertEqual(self.client().last_model(), expected)
+            patch.stopall()
+
+    def test_last_model_is_none_on_errors_and_garbage(self):
+        for handler in (lambda req: httpx.Response(200, text="not json"),
+                        lambda req: httpx.Response(200, json={"1": {"prompt": []}}),
+                        lambda req: (_ for _ in ()).throw(httpx.ConnectError("down"))):
+            for p in mock_comfy(handler):
+                p.start()
+            self.assertIsNone(self.client().last_model())
+            patch.stopall()
+
+
+class ParseSizeTests(unittest.TestCase):
+    def test_valid(self):
+        self.assertEqual(parse_size("1024x768"), (1024, 768))
+        self.assertEqual(parse_size("512X512"), (512, 512))
+
+    def test_invalid_format_and_range(self):
+        for bad in ("1024", "axb", "1024x", "x", "100x100", "4096x4096", "1024x255", "2049x1024", ""):
+            with self.assertRaises(ServiceError, msg=bad) as cm:
+                parse_size(bad)
+            self.assertEqual(cm.exception.status, 400)
+
+
+class FakeComfy(GpuResource):
+    name = "comfyui"
+
+    def __init__(self, fail=None):
+        super().__init__(0)
+        self.started, self.generated, self.fail = 0, [], fail
+        self.client = self
+
+    active = True
+
+    async def release_vram(self): pass
+    async def evict(self): pass
+
+    async def ensure_started(self):
+        self.started += 1
+
+    async def generate(self, workflow):
+        if self.fail:
+            raise self.fail
+        self.generated.append(workflow)
+        return PNG + bytes([len(self.generated)])
+
+
+class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.settings = Settings(root=Path(tmp.name))
+        self.settings.ensure_dirs()
+        self.settings.flux_workflow_file.write_text(json.dumps({
+            "4": {"inputs": {}}, "5": {"inputs": {}}, "7": {"inputs": {}}, "8": {"inputs": {}}, "10": {"inputs": {}}}))
+        self.bus, self.events = EventBus(), []
+        self.bus.subscribe(IMAGE, self.events.append)
+
+    def service(self, comfy=None):
+        self.comfy = comfy or FakeComfy()
+        return ImageService(self.settings, self.comfy, WorkflowFactory(self.settings.flux_workflow_file),
+                            GpuCoordinator([self.comfy]), self.bus)
+
+    def job(self, **kw):
+        return ImageJob(**{"prompt": "a cat", "model": "flux", "n": 1, "size": "512x512", "response_format": "b64_json", **kw})
+
+    async def test_b64_response_with_incrementing_seeds(self):
+        r = await self.service().generate(self.job(n=3, seed=100), "1.2.3.4", "http://h/")
+        self.assertEqual([d["seed"] for d in r["data"]], [100, 101, 102])
+        self.assertEqual(base64.b64decode(r["data"][1]["b64_json"]), PNG + b"\x02")
+        self.assertEqual((r["model"], self.comfy.started), ("flux", 1))     # ComfyUI is started once per request
+
+    async def test_url_response_saves_files_and_returns_links(self):
+        r = await self.service().generate(self.job(response_format="url", n=2), "c", "http://host:8780/")
+        names = [d["url"].rsplit("/", 1)[1] for d in r["data"]]
+        self.assertTrue(all(d["url"].startswith("http://host:8780/v1/images/files/") for d in r["data"]))
+        self.assertEqual({p.name for p in self.settings.out_dir.iterdir()}, set(names))
+        self.assertEqual(self.events[0].entry["files"], names)
+
+    async def test_unknown_model_falls_back_to_default(self):
+        r = await self.service().generate(self.job(model="dall-e-3"), "c", "http://h/")
+        self.assertEqual(r["model"], "flux")
+
+    async def test_params_reach_the_workflow(self):
+        await self.service().generate(self.job(model="juggernaut", seed=7, steps=9, cfg=2.5, negative_prompt="ugly",
+                                               size="768x512"), "c", "http://h/")
+        wf = self.comfy.generated[0]
+        self.assertEqual((wf["5"]["inputs"]["seed"], wf["5"]["inputs"]["steps"], wf["5"]["inputs"]["cfg"]), (7, 9, 2.5))
+        self.assertEqual(wf["3"]["inputs"]["text"], "ugly")
+        self.assertEqual((wf["4"]["inputs"]["width"], wf["4"]["inputs"]["height"]), (768, 512))
+
+    async def test_validation_errors_happen_before_any_work(self):
+        svc = self.service()
+        for bad in (self.job(n=0), self.job(n=5), self.job(response_format="png"), self.job(size="10x10")):
+            with self.assertRaises(ServiceError) as cm:
+                await svc.generate(bad, "c", "http://h/")
+            self.assertEqual(cm.exception.status, 400)
+        self.assertEqual((self.comfy.started, self.events), (0, []))
+
+    async def test_success_publishes_an_ok_event(self):
+        await self.service().generate(self.job(seed=5, steps=12), "9.9.9.9", "http://h/")
+        e = self.events[0].entry
+        self.assertEqual((e["ok"], e["client"], e["prompt"], e["seed"], e["steps"]), (True, "9.9.9.9", "a cat", 5, 12))
+
+    async def test_backend_failure_publishes_an_error_event_and_reraises(self):
+        svc = self.service(FakeComfy(fail=ServiceError(502, "generation failed: OOM")))
+        with self.assertRaises(ServiceError):
+            await svc.generate(self.job(), "c", "http://h/")
+        e = self.events[0].entry
+        self.assertFalse(e["ok"])
+        self.assertIn("OOM", e["error"])
+
+    async def test_queue_full_is_not_logged_as_a_failed_generation(self):
+        comfy = FakeComfy()
+        svc = ImageService(self.settings, comfy, WorkflowFactory(self.settings.flux_workflow_file),
+                           GpuCoordinator([comfy], max_queue=0), self.bus)
+        svc._gpu.use = lambda r: (_ for _ in ()).throw(QueueFull(1))
+        with self.assertRaises(QueueFull):
+            await svc.generate(self.job(), "c", "http://h/")
+        self.assertEqual(self.events, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

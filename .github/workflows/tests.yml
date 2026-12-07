@@ -29,7 +29,7 @@ jobs:
       - name: Unit tests with coverage
         env:
           PYTHONWARNINGS: ignore::ResourceWarning
-        run: coverage run --branch --source=src/media_server -m unittest tests.test_units tests.test_api -v
+        run: coverage run --branch --source=src/media_server -m unittest tests.test_units tests.test_api tests.test_comfy -v
       - name: Coverage report
         if: always()
         run: |
