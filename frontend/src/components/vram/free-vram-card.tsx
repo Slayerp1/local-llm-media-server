@@ -65,7 +65,7 @@ export function FreeVramCard() {
             </AlertDialogContent>
           </AlertDialog>
         </div>
-        <CardDescription className="text-xs">
+        <CardDescription className="w-full text-xs">
           {status ? `Auto-unload after ${Math.round(status.whisper.idle_timeout_s / 60)} min idle (Whisper), ${Math.round(status.comfyui.idle_timeout_s / 60)} min (ComfyUI). ` : ""}
           Manual unload is refused while a request runs.
         </CardDescription>
