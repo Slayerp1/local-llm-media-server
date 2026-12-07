@@ -6,6 +6,10 @@ import { CopyButton } from "./copy-button"
 import { HistoryToolbar } from "./history-toolbar"
 import { OpenImageButton } from "./open-image-button"
 
+// below md every row becomes a stacked card instead of a seven-column table
+const CELL = "max-md:block max-md:px-0 max-md:py-0.5 max-md:whitespace-pre-wrap"
+const META = `max-md:inline-block max-md:mr-3 max-md:py-0.5 max-md:px-0 ${"max-md:before:content-[attr(data-label)] max-md:before:text-muted-foreground"}`
+
 export function ImagesTable() {
   const [limit, setLimit] = useState(50)
   const [filter, setFilter] = useState("")
@@ -18,27 +22,27 @@ export function ImagesTable() {
     <>
       <HistoryToolbar info={`${rows.length} of ${data.length} shown`} placeholder="search prompt or model"
                       filter={filter} onFilter={setFilter} limit={limit} onLimit={setLimit} />
-      <Table className="table-fixed">
-        <TableHeader>
+      <Table className="max-md:block md:table-fixed">
+        <TableHeader className="max-md:hidden">
           <TableRow>
             {[["Time", "w-40"], ["Client", "w-32"], ["Model", "w-28"], ["Size", "w-32"], ["Took", "w-20"], ["Prompt", ""], ["", "w-36"]].map(([h, w], i) => <TableHead key={i} className={w}>{h}</TableHead>)}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className="max-md:block">
           {rows.length === 0 && (
             <TableRow><TableCell colSpan={7} className="text-muted-foreground">{loading ? "Loading..." : "No image requests yet."}</TableCell></TableRow>
           )}
           {rows.map((e) => (
-            <TableRow key={`${e.ts}-${e.seed}-${e.client}`} className="align-top">
-              <TableCell className="whitespace-normal">{formatTime(e.ts)}</TableCell>
-              <TableCell className="text-xs">{e.client || "-"}</TableCell>
-              <TableCell>{e.model || "-"}</TableCell>
-              <TableCell className="text-xs whitespace-pre-wrap">{`${e.size || "-"}${e.n > 1 ? ` x${e.n}` : ""}\nseed ${e.seed}`}</TableCell>
-              <TableCell>{e.took_s != null ? `${e.took_s} s` : "-"}</TableCell>
-              <TableCell className={`whitespace-pre-wrap break-words ${e.ok ? "" : "text-destructive"}`}>
+            <TableRow key={`${e.ts}-${e.seed}-${e.client}`} className="align-top max-md:block max-md:border-b max-md:py-2">
+              <TableCell className={`whitespace-normal max-md:font-medium ${CELL}`}>{formatTime(e.ts)}</TableCell>
+              <TableCell data-label="Client: " className={`text-xs ${META}`}>{e.client || "-"}</TableCell>
+              <TableCell data-label="Model: " className={META}>{e.model || "-"}</TableCell>
+              <TableCell data-label="Size: " className={`text-xs whitespace-pre-wrap ${META}`}>{`${e.size || "-"}${e.n > 1 ? ` x${e.n}` : ""}\nseed ${e.seed}`}</TableCell>
+              <TableCell data-label="Took: " className={META}>{e.took_s != null ? `${e.took_s} s` : "-"}</TableCell>
+              <TableCell className={`whitespace-pre-wrap break-words ${CELL} ${e.ok ? "" : "text-destructive"}`}>
                 {e.ok ? e.prompt : `${e.prompt}\nError: ${e.error}`}
               </TableCell>
-              <TableCell>
+              <TableCell className="max-md:block max-md:px-0 max-md:py-0.5">
                 <div className="flex flex-wrap gap-1">
                   <CopyButton text={e.prompt} />
                   {(e.files ?? []).map((name) => <OpenImageButton key={name} name={name} />)}

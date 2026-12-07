@@ -4,7 +4,7 @@ import { GpuCard } from "./gpu-card"
 import { ModelsCard } from "./models-card"
 import { StateBadge } from "./state-badge"
 import { StatusCards } from "./status-cards"
-import { SystemCard } from "./system-card"
+import { shortCpuName, SystemCard } from "./system-card"
 
 let status: ReturnType<typeof makeStatus> | undefined
 vi.mock("@/context/status-context", () => ({ useStatus: () => ({ status, refresh: vi.fn() }) }))
@@ -92,5 +92,17 @@ describe("SystemCard", () => {
     render(<SystemCard />)
     expect(screen.getByText("No system info")).toBeTruthy()
     expect(screen.getAllByText("-")).toHaveLength(2)
+  })
+})
+
+describe("shortCpuName", () => {
+  it.each([
+    ["AMD Ryzen 7 5700G with Radeon Graphics", "AMD Ryzen 7 5700G"],
+    ["AMD Ryzen 9 7950X 16-Core Processor", "AMD Ryzen 9 7950X"],
+    ["13th Gen Intel(R) Core(TM) i7-13700K", "Intel Core i7-13700K"],
+    ["Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz", "Intel Xeon"],
+    ["CPU", "CPU"],
+  ])("%s -> %s", (name, short) => {
+    expect(shortCpuName(name)).toBe(short)
   })
 })
