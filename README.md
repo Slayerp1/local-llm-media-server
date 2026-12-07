@@ -2,7 +2,7 @@
   <img src="frontend/public/logo.svg" alt="local-llm-media-server logo" width="120">
 </p>
 
-# local-llm-media-server
+# LLMS (local-llm-media-server)
 
 [![Backend tests](.github/badges/backend.svg)](https://github.com/wojciech-kowalik/local-llm-media-server/actions/workflows/backend_tests.yml)
 [![Backend coverage](.github/badges/coverage.svg)](https://github.com/wojciech-kowalik/local-llm-media-server/actions/workflows/backend_tests.yml)
