@@ -22,7 +22,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         c.reaper.stop()
         await c.comfy.evict()
 
-    app = FastAPI(title="media-server", lifespan=lifespan)
+    app = FastAPI(title="local-llm-media-server", lifespan=lifespan)
     app.state.container = c
 
     @app.exception_handler(ServiceError)

@@ -8,7 +8,7 @@ export class ApiError extends Error {
   }
 }
 
-/** Thin typed wrapper over the media-server HTTP API. Holds the API key, knows nothing about React. */
+/** Thin typed wrapper over the local-llm-media-server HTTP API. Holds the API key, knows nothing about React. */
 export class ApiClient {
   private readonly key: string
   private readonly onUnauthorized: () => void

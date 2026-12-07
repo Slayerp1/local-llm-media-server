@@ -1,10 +1,10 @@
-# media-server: user guide
+# local-llm-media-server: user guide
 
 One server, OpenAI-compatible API: speech recognition (Whisper large-v3) and image generation (ComfyUI: FLUX, Juggernaut XL, RealVisXL).
 API reference, all settings and the Hermes configuration: `README.md`.
 
 - Address: `http://192.168.5.73:8780/v1` (from this machine also `http://localhost:8780/v1`)
-- Authentication: off by default. To require a key set `MEDIA_API_KEY` in `~/media-server/backend/.env`, restart, and send `Authorization: Bearer <key>` (add it to the `curl` examples below).
+- Authentication: off by default. To require a key set `MEDIA_API_KEY` in `~/local-llm-media-server/backend/.env`, restart, and send `Authorization: Bearer <key>` (add it to the `curl` examples below).
 - One GPU (auto-detected), so GPU tasks run one at a time.
 
 ## Start and stop
@@ -12,11 +12,11 @@ API reference, all settings and the Hermes configuration: `README.md`.
 Runs as a systemd user service, started with the system.
 
 ```bash
-systemctl --user status|start|stop|restart media-server     # restart also stops ComfyUI
+systemctl --user status|start|stop|restart local-llm-media-server     # restart also stops ComfyUI
 curl -s localhost:8780/health                                # {"status":"ok"} when running
 ```
 
-Without systemd: `cd ~/media-server/backend && ./run.sh`. After any `.env` change: restart the service.
+Without systemd: `cd ~/local-llm-media-server/backend && ./run.sh`. After any `.env` change: restart the service.
 Whisper loads on the first recording (unloads after 10 min idle); ComfyUI starts on the first image (stops after 10 min idle; the Free VRAM bar counts down to it),
 so the first request after a pause is a dozen or so seconds slower.
 
@@ -65,7 +65,7 @@ c.images.generate(model="flux", prompt="red fox in snow", extra_body={"seed": 42
 
 ## Logs
 
-In `~/media-server/backend/logs/`, capped at 2 MB each (a file is emptied when full): `whisper.log` (every transcription, chmod 600), `images.log` (every image request),
+In `~/local-llm-media-server/backend/logs/`, capped at 2 MB each (a file is emptied when full): `whisper.log` (every transcription, chmod 600), `images.log` (every image request),
 `server.log` (HTTP requests, errors), `comfyui.log`. Recent requests: `GET /logs/whisper?n=50`, `GET /logs/images?n=50`; state: `GET /status`.
 Keep recording text out of the logs with `WHISPER_LOG_TEXT=0`. With no key and `MEDIA_HOST=0.0.0.0`, anyone on the network can use the server
 and read the logs; `MEDIA_HOST=127.0.0.1` limits it to this machine.
@@ -75,7 +75,7 @@ and read the logs; `MEDIA_HOST=127.0.0.1` limits it to this machine.
 | Symptom | What to check |
 |---|---|
 | `401 invalid or missing API key` | `MEDIA_API_KEY` is set: send the `Authorization: Bearer <key>` header |
-| Connection refused | `systemctl --user status media-server`, `logs/server.log` |
+| Connection refused | `systemctl --user status local-llm-media-server`, `logs/server.log` |
 | `502` on an image | `logs/comfyui.log` (ComfyUI did not start or crashed) |
 | `504` on an image | generation over `IMAGE_TIMEOUT` (600 s) or slow ComfyUI start |
 | `503 server is busy` | the GPU queue is full (`MEDIA_MAX_QUEUE`, default 5): wait and retry |
@@ -87,7 +87,7 @@ and read the logs; `MEDIA_HOST=127.0.0.1` limits it to this machine.
 ## Tests
 
 ```bash
-cd ~/media-server/backend && .venv/bin/python -m unittest discover tests -p test_units.py    # offline
+cd ~/local-llm-media-server/backend && .venv/bin/python -m unittest discover tests -p test_units.py    # offline
 python backend/tests/test_openai_client.py [--skip-flux]       # end to end; needs a running server and `pip install openai` (separate venv)
 ```
 

@@ -1,4 +1,4 @@
-# media-server UI
+# local-llm-media-server UI
 
 Vite + React 19 + TypeScript + Tailwind + shadcn/ui. See ../README.md ("Project layout and frontend").
 

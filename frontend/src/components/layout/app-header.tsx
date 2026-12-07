@@ -7,7 +7,7 @@ export function AppHeader() {
   const { status } = useStatus()
   return (
     <header className="flex items-center gap-3 py-2">
-      <h1 className="flex-1 text-base font-semibold">media-server</h1>
+      <h1 className="flex-1 text-base font-semibold">local-llm-media-server</h1>
       <Badge variant={status?.busy ? "secondary" : "outline"} className={status?.busy ? "text-amber-600" : "text-green-600"}>
         {status?.busy ? "busy" : "idle"}
       </Badge>

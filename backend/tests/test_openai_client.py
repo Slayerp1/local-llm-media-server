@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""End-to-end test of media-server using the openai library (pip install openai).
+"""End-to-end test of local-llm-media-server using the openai library (pip install openai).
 
   python tests/test_openai_client.py                 # everything (FLUX takes about a minute per image)
   python tests/test_openai_client.py --skip-flux     # skip the slowest test
   MEDIA_URL=http://host:8780/v1 python tests/test_openai_client.py
 
 The key (if any) is read from the project's .env or from MEDIA_API_KEY. Images are saved to tests/out/.
-Requires a running server (systemctl --user start media-server).
+Requires a running server (systemctl --user start local-llm-media-server).
 """
 import base64, os, sys, tempfile, time, urllib.error, urllib.request, wave
 from pathlib import Path

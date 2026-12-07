@@ -1,8 +1,8 @@
-# media-server
+# local-llm-media-server
 
-[![Backend tests](.github/badges/backend.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/backend_tests.yml)
-[![Coverage](.github/badges/coverage.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/backend_tests.yml)
-[![Frontend tests](.github/badges/frontend.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/frontend_tests.yml)
+[![Backend tests](.github/badges/backend.svg)](https://github.com/wojciech-kowalik/local-llm-media-server/actions/workflows/backend_tests.yml)
+[![Coverage](.github/badges/coverage.svg)](https://github.com/wojciech-kowalik/local-llm-media-server/actions/workflows/backend_tests.yml)
+[![Frontend tests](.github/badges/frontend.svg)](https://github.com/wojciech-kowalik/local-llm-media-server/actions/workflows/frontend_tests.yml)
 
 OpenAI-compatible REST API on one machine: Whisper (speech-to-text) + ComfyUI (images), with a web dashboard.
 Point any OpenAI client (e.g. the Hermes agent) at `http://<machine-ip>:8780/v1`.
@@ -19,7 +19,7 @@ cd backend && ./run.sh                      # settings in backend/.env (template
 cd frontend && pnpm install && pnpm build   # dashboard -> frontend/dist, served by the backend at /
 ```
 
-Service: `~/.config/systemd/user/media-server.service` (`systemctl --user status|restart|stop media-server`).
+Service: `~/.config/systemd/user/local-llm-media-server.service` (`systemctl --user status|restart|stop local-llm-media-server`).
 Dev UI: `pnpm dev` (port 5173, API proxied to `BACKEND_URL`, default `http://127.0.0.1:8780`).
 
 How it works: one GPU, so requests are queued and run one at a time. Whisper loads on the first recording and unloads after
