@@ -52,6 +52,6 @@ jobs:
         run: |
           python .github/scripts/status_badge.py "backend tests" "${{ job.status }}" .github/badges/backend.svg
           if [ -f backend/.coverage ]; then
-            python .github/scripts/coverage_badge.py "$(cd backend && coverage report --format=total)" .github/badges/coverage.svg
+            python .github/scripts/coverage_badge.py "$(cd backend && coverage report --format=total)" .github/badges/coverage.svg "backend coverage"
           fi
           .github/scripts/commit_badges.sh
