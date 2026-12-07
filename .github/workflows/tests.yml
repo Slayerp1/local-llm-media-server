@@ -22,4 +22,4 @@ jobs:
           grep -v '^nvidia-' requirements.txt > /tmp/requirements-ci.txt
           pip install -r /tmp/requirements-ci.txt
       - name: Unit tests
-        run: python -m unittest discover tests -p "test_units.py" -v
+        run: python -W ignore::ResourceWarning -m unittest tests.test_units tests.test_api -v
