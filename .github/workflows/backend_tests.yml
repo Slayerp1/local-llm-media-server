@@ -46,15 +46,12 @@ jobs:
         with:
           name: coverage-xml
           path: backend/coverage.xml
-      - name: Update coverage badge
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && success()
+      - name: Update badges
+        if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
         working-directory: .
         run: |
-          python .github/scripts/coverage_badge.py "$(cd backend && coverage report --format=total)" .github/badges/coverage.svg
-          if ! git diff --quiet .github/badges/coverage.svg; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .github/badges/coverage.svg
-            git commit -m "ci: update coverage badge [skip ci]"
-            git pull --rebase --autostash -q && git push
+          python .github/scripts/status_badge.py "backend tests" "${{ job.status }}" .github/badges/backend.svg
+          if [ -f backend/.coverage ]; then
+            python .github/scripts/coverage_badge.py "$(cd backend && coverage report --format=total)" .github/badges/coverage.svg
           fi
+          .github/scripts/commit_badges.sh

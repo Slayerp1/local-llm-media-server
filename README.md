@@ -1,8 +1,8 @@
 # media-server
 
-[![Backend tests](https://github.com/wojciech-kowalik/media-server/actions/workflows/backend_tests.yml/badge.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/backend_tests.yml)
+[![Backend tests](.github/badges/backend.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/backend_tests.yml)
 [![Coverage](.github/badges/coverage.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/backend_tests.yml)
-[![Frontend tests](https://github.com/wojciech-kowalik/media-server/actions/workflows/frontend_tests.yml/badge.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/frontend_tests.yml)
+[![Frontend tests](.github/badges/frontend.svg)](https://github.com/wojciech-kowalik/media-server/actions/workflows/frontend_tests.yml)
 
 OpenAI-compatible REST API on one machine: Whisper (speech-to-text) + ComfyUI (images), with a web dashboard.
 Point any OpenAI client (e.g. the Hermes agent) at `http://<machine-ip>:8780/v1`.
