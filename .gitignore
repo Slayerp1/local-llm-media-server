@@ -1,3 +1,5 @@
 .coverage
 coverage.xml
 .env
+__pycache__/
+*.pyc
