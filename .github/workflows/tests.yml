@@ -24,7 +24,9 @@ jobs:
       - name: Install coverage
         run: pip install coverage
       - name: Unit tests with coverage
-        run: coverage run --branch --source=src/media_server -W ignore::ResourceWarning -m unittest tests.test_units tests.test_api -v
+        env:
+          PYTHONWARNINGS: ignore::ResourceWarning
+        run: coverage run --branch --source=src/media_server -m unittest tests.test_units tests.test_api -v
       - name: Coverage report
         if: always()
         run: |
