@@ -1,5 +1,7 @@
 # local-llm-media-server: user guide
 
+Short name: **LLMS** (local-llm-media-server). The dashboard header shows `LLMS` on mobile.
+
 One server, OpenAI-compatible API: speech recognition (Whisper large-v3) and image generation (ComfyUI: FLUX, Juggernaut XL, RealVisXL).
 API reference, all settings and the Hermes configuration: `README.md`.
 

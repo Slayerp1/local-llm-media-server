@@ -19,7 +19,8 @@ beforeEach(() => { status = makeStatus(); authError = ""; signIn.mockClear(); se
 describe("AppHeader", () => {
   it("shows the name, idle badge, address and uptime", () => {
     render(<AppHeader />)
-    expect(screen.getByRole("heading").textContent).toBe("local-llm-media-server")
+    expect(screen.getByRole("heading").getAttribute("aria-label")).toBe("local-llm-media-server")
+    expect(screen.getByText("LLMS")).toBeTruthy()
     expect(screen.getByText("idle").className).toContain("text-green-600")
     expect(screen.getByText("http://192.168.1.5:8780")).toBeTruthy()
     expect(screen.getByText("up 2d 3h 5m")).toBeTruthy()
