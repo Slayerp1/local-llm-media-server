@@ -5,6 +5,15 @@ import { UiProvider, useUi } from "./ui-context"
 const wrapper = ({ children }: { children: ReactNode }) => <UiProvider>{children}</UiProvider>
 beforeEach(() => sessionStorage.clear())
 
+describe("UiProvider on a phone", () => {
+  it("opens the status tab by default", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation((q: string) => ({ matches: true, media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList)
+    const { result } = renderHook(() => useUi(), { wrapper })
+    expect(result.current.mainTab).toBe("status")
+    vi.restoreAllMocks()
+  })
+})
+
 describe("UiProvider", () => {
   it("has sensible defaults", () => {
     const { result } = renderHook(() => useUi(), { wrapper })

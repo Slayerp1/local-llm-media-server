@@ -1,6 +1,6 @@
 # local-llm-media-server: user guide
 
-Short name: **LLMS** (local-llm-media-server). The dashboard header shows `LLMS` on mobile.
+Short name: **LLMS** (local-llm-media-server). The dashboard header shows `LLMS`.
 
 One server, OpenAI-compatible API: speech recognition (Whisper large-v3) and image generation (ComfyUI: FLUX, Juggernaut XL, RealVisXL).
 API reference, all settings and the Hermes configuration: `README.md`.
@@ -35,7 +35,7 @@ Unknown names (e.g. `dall-e-3`) give `flux`. Size `WxH`, each side 256-2048.
 ## Dashboard
 
 Open `http://192.168.5.73:8780/`. It shows GPU memory and temperature, Whisper/ComfyUI state, CPU and RAM, transcription and image
-history, and a log viewer. On a phone you can install it as an app named LLMS: Android Chrome > menu > *Install app* (needs HTTPS, otherwise it only adds a shortcut), iOS Safari > Share > *Add to Home Screen*.
+history, and a log viewer. On a phone the System / GPU / Models cards and the VRAM buttons are the **Status** tab, next to History and Logs. You can also install it as an app named LLMS: Android Chrome > menu > *Install app* (needs HTTPS, otherwise it only adds a shortcut), iOS Safari > Share > *Add to Home Screen*.
 The buttons free VRAM (refused while a request is running; everything reloads on the next request):
 
 | Button | Effect |

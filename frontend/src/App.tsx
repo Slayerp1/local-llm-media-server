@@ -10,13 +10,17 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider, useAuth } from "@/context/auth-context"
 import { StatusProvider } from "@/context/status-context"
-import { UiProvider, useUi } from "@/context/ui-context"
+import { effectiveTab, UiProvider, useUi } from "@/context/ui-context"
+import { useIsMobile } from "@/hooks/use-is-mobile"
 
 function Dashboard() {
-  const { mainTab } = useUi()
+  const mobile = useIsMobile()
+  const tab = effectiveTab(useUi().mainTab, mobile)
+  // phones: the status cards and VRAM buttons are the "status" tab; wider screens keep them pinned above the tabs
+  const showStatus = tab === "status" || !mobile
   return (
-    <AppShell header={<AppHeader />} summary={<StatusCards />} actions={<FreeVramCard />} menu={<MainTabs />}>
-      <Card size="sm"><CardContent>{mainTab === "history" ? <HistoryPanel /> : <LogPanel />}</CardContent></Card>
+    <AppShell header={<AppHeader />} summary={showStatus ? <StatusCards /> : null} actions={showStatus ? <FreeVramCard /> : null} menu={<MainTabs />}>
+      {tab !== "status" && <Card size="sm"><CardContent>{tab === "history" ? <HistoryPanel /> : <LogPanel />}</CardContent></Card>}
     </AppShell>
   )
 }

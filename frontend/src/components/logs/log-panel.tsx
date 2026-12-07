@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
-import { AudioLines, Image, Server } from "lucide-react"
+import { ArrowDown, AudioLines, Image, Server } from "lucide-react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { LogName } from "@/api/types"
 import { useUi } from "@/context/ui-context"
@@ -39,8 +39,8 @@ export function LogPanel() {
             })}
           </TabsList>
         </Tabs>
-        <span className="flex-1" />
-        <Input className="w-56" placeholder="filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <span className="flex-1 max-md:hidden" />
+        <Input className="w-full md:w-56" placeholder="filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <Select value={String(lines)} onValueChange={(v) => v && setLines(Number(v))}>
           <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -49,11 +49,15 @@ export function LogPanel() {
         </Select>
         <Label className="gap-2"><Switch checked={autoRefresh} onCheckedChange={setAutoRefresh} /> auto-refresh</Label>
         <Button variant="outline" onClick={() => void refresh()}>Refresh</Button>
+        {/* phones: the log grows with the page instead of scrolling inside itself, so offer a jump to the newest lines */}
+        <Button variant="outline" className="md:hidden" onClick={() => box.current?.scrollIntoView({ block: "end", behavior: "smooth" })}>
+          <ArrowDown aria-hidden />Latest
+        </Button>
       </div>
       <pre
         ref={box}
         onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 30 }}
-        className="m-0 h-[max(420px,calc(100vh-460px))] overflow-auto rounded-md bg-zinc-950 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-all text-zinc-300"
+        className="m-0 rounded-md bg-zinc-950 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-zinc-300 md:h-[max(420px,calc(100vh-460px))] md:overflow-auto md:break-all"
       >
         {shown.length ? shown.map((l, i) => <LogLine key={i} line={l} />) : "(no log lines)"}
       </pre>

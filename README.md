@@ -9,7 +9,7 @@
 [![Frontend tests](.github/badges/frontend.svg)](https://github.com/wojciech-kowalik/local-llm-media-server/actions/workflows/frontend_tests.yml)
 [![Frontend coverage](.github/badges/frontend-coverage.svg)](https://github.com/wojciech-kowalik/local-llm-media-server/actions/workflows/frontend_tests.yml)
 
-> Short name: **LLMS** (local-llm-media-server). The dashboard shows `LLMS` on mobile.
+> Short name: **LLMS** (local-llm-media-server). The dashboard header shows `LLMS`.
 
 OpenAI-compatible REST API on one machine: Whisper (speech-to-text) + ComfyUI (images), with a web dashboard.
 Point any OpenAI client (e.g. the Hermes agent) at `http://<machine-ip>:8780/v1`.
@@ -90,6 +90,7 @@ c.images.generate(model="flux", prompt="red fox in snow", extra_body={"seed": 42
 
 Open `http://<machine-ip>:8780/`. It asks for the API key only if auth is on (kept in the tab's `sessionStorage`).
 The header, System / GPU / Models cards and the History / Logs menu stay pinned while the content scrolls.
+On a phone (below 768 px) the cards and VRAM buttons move to their own **Status** tab next to History and Logs, and only the tab bar stays pinned.
 It shows GPU memory, load and temperature, model state, CPU and RAM, VRAM buttons (same targets as `/unload`, with a countdown to the automatic idle unload on the Whisper and ComfyUI ones),
 transcription and image history (search, Copy, Open image) and a log viewer. Status refreshes every 3 s, history every 5 s, logs every 3 s.
 

@@ -1,6 +1,6 @@
 # Frontend
 
-Part of **LLMS** (short name for local-llm-media-server). The header shows `LLMS` below the `sm` breakpoint and the full name above it.
+Part of **LLMS** (short name for local-llm-media-server). The header shows `LLMS` at every width; the full name is kept in its accessible label and the page title.
 
 Dashboard for local-llm-media-server: status, GPU/VRAM and idle-unload countdowns, request history and log tails.
 Vite + React 19 + TypeScript + Tailwind 4 + shadcn/ui, managed with pnpm.

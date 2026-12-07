@@ -9,9 +9,8 @@ export function AppHeader() {
     <header className="flex items-center gap-2 py-2 sm:gap-3">
       <h1 aria-label="local-llm-media-server" className="flex min-w-0 flex-1 items-center gap-2 text-base font-semibold">
         <img src="/logo.svg" alt="" className="size-6" />
-        {/* Short alias (LLMS) on mobile, full name from the sm breakpoint up. */}
-        <span aria-hidden className="sm:hidden">LLMS</span>
-        <span aria-hidden className="hidden sm:inline">local-llm-media-server</span>
+        {/* short alias at every width; the full name stays in the accessible label and the page title */}
+        <span aria-hidden>LLMS</span>
       </h1>
       <Badge variant={status?.busy ? "secondary" : "outline"} className={`shrink-0 ${status?.busy ? "text-amber-600" : "text-green-600"}`}>
         {status?.busy ? "busy" : "idle"}

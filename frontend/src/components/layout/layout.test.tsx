@@ -77,7 +77,34 @@ describe("LoginScreen", () => {
   })
 })
 
+
+/** Pretend the viewport is (or is not) below the md breakpoint. */
+function mockMobile(mobile: boolean) {
+  vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+    matches: mobile && query.includes("max-width"), media: query, onchange: null,
+    addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+  }) as MediaQueryList)
+}
+afterEach(() => vi.restoreAllMocks())
+
 describe("MainTabs", () => {
+  it("has no Status tab on wider screens and shows a stored status as history", () => {
+    mockMobile(false)
+    sessionStorage.setItem("media_tab", "status")
+    render(<UiProvider><MainTabs /></UiProvider>)
+    expect(screen.queryByRole("tab", { name: "Status" })).toBeNull()
+    expect(screen.getByRole("tab", { name: "History" }).getAttribute("aria-selected")).toBe("true")
+    sessionStorage.clear()
+  })
+
+  it("adds a Status tab on phones and opens it first", () => {
+    mockMobile(true)
+    sessionStorage.clear()
+    render(<UiProvider><MainTabs /></UiProvider>)
+    expect(screen.getByRole("tab", { name: "Status" }).getAttribute("aria-selected")).toBe("true")
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Status", "History", "Logs"])
+  })
+
   it("switches tab and remembers it in sessionStorage", async () => {
     const user = userEvent.setup()
     render(<UiProvider><MainTabs /></UiProvider>)

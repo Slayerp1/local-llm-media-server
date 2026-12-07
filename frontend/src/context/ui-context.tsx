@@ -1,7 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react"
 import type { LogName } from "@/api/types"
+import { isMobileNow } from "@/hooks/use-is-mobile"
 
-export type MainTab = "history" | "logs"
+/** "status" (System / GPU / Models cards and VRAM buttons) is its own tab on phones only; on wider screens those stay pinned above the tabs. */
+export type MainTab = "status" | "history" | "logs"
+/** The tab that is actually shown: desktop has no Status tab, so a stored "status" falls back to history. */
+export const effectiveTab = (tab: MainTab, mobile: boolean): MainTab => (!mobile && tab === "status" ? "history" : tab)
 export type HistoryTab = "transcriptions" | "images"
 
 interface UiValue {
@@ -28,7 +32,7 @@ function useStored<T extends string>(key: string, initial: T, allowed: readonly 
 }
 
 export function UiProvider({ children }: { children: ReactNode }) {
-  const [mainTab, setMainTab] = useStored<MainTab>("media_tab", "history", ["history", "logs"])
+  const [mainTab, setMainTab] = useStored<MainTab>("media_tab", isMobileNow() ? "status" : "history", ["status", "history", "logs"])
   const [historyTab, setHistoryTab] = useStored<HistoryTab>("media_hist", "transcriptions", ["transcriptions", "images"])
   const [logName, setLogName] = useStored<LogName>("media_log", "whisper", ["whisper", "server", "comfyui"])
   const [autoRefresh, setAutoRefresh] = useState(true)
