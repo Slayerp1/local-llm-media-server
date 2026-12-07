@@ -3,3 +3,4 @@ coverage.xml
 .env
 __pycache__/
 *.pyc
+backend/logs/
