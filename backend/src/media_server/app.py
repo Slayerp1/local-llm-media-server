@@ -1,0 +1,49 @@
+"""Application factory."""
+from contextlib import asynccontextmanager
+from typing import Optional
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from media_server.api import admin, audio, images
+from media_server.config import Settings, get_settings
+from media_server.container import Container
+from media_server.core.errors import ServiceError
+
+
+def create_app(settings: Optional[Settings] = None) -> FastAPI:
+    c = Container.build(settings or get_settings())
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        c.reaper.start()
+        yield
+        c.reaper.stop()
+        await c.comfy.evict()
+
+    app = FastAPI(title="media-server", lifespan=lifespan)
+    app.state.container = c
+
+    @app.exception_handler(ServiceError)
+    async def service_error(_: Request, e: ServiceError):
+        return JSONResponse(status_code=e.status, content={"detail": e.detail}, headers=e.headers)
+
+    limit = c.settings.max_upload_mb * 1024 * 1024
+
+    @app.middleware("http")
+    async def upload_limit(request: Request, call_next):
+        """Rejects an oversized upload from its Content-Length before the body is read and spooled to disk."""
+        if limit and request.method == "POST" and request.url.path == "/v1/audio/transcriptions":
+            declared = request.headers.get("content-length")
+            if declared and declared.isdigit() and int(declared) > limit + (1 << 20):     # + multipart overhead
+                return JSONResponse(status_code=413, content={
+                    "detail": f"audio file is larger than the {c.settings.max_upload_mb} MB limit"})
+        return await call_next(request)
+
+    for module in (audio, images, admin):
+        app.include_router(module.create_router(c))
+    # the web UI (static Next.js export) goes last so it never shadows an API route
+    if c.settings.frontend_dir.is_dir():
+        app.mount("/", StaticFiles(directory=c.settings.frontend_dir, html=True), name="ui")
+    return app

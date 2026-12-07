@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@fontsource-variable/geist@5.3.1'

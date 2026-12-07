@@ -1,0 +1,50 @@
+export interface GpuInfo {
+  index: number
+  name: string
+  mem_used_mb: number
+  mem_total_mb: number
+  util_percent: number
+  temp_c: number
+}
+
+export interface ServerStatus {
+  address: string
+  uptime_s: number
+  busy: boolean
+  stats: { transcriptions: number; images: number; errors: number }
+  whisper: { model: string; loaded: boolean; device: string; compute: string }
+  comfyui: { running: boolean; port: number; last_model: string | null }
+  image_models: string[]
+  gpu: GpuInfo | null
+  gpus: GpuInfo[]
+}
+
+export interface TranscriptionEntry {
+  ts: number
+  client: string
+  file: string | null
+  ok: boolean
+  language?: string
+  audio_s?: number
+  took_s?: number
+  queued_s?: number
+  text?: string | null
+  error?: string
+}
+
+export interface ImageEntry {
+  ts: number
+  client: string
+  ok: boolean
+  model: string
+  prompt: string
+  size: string
+  n: number
+  seed: number
+  took_s?: number
+  files?: string[]
+  error?: string
+}
+
+export type LogName = "whisper" | "server" | "comfyui"
+export type UnloadTarget = "all" | "whisper" | "comfyui" | "comfyui_stop"
