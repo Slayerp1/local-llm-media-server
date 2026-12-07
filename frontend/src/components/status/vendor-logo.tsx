@@ -1,4 +1,6 @@
-import nvidiaLogo from "@/assets/nvidia.png"
+import amdLogo from "@/assets/amd.svg"
+import intelLogo from "@/assets/intel.svg"
+import nvidiaLogo from "@/assets/nvidia.svg"
 
 export type GpuVendor = "nvidia" | "amd" | "intel" | "apple"
 
@@ -18,19 +20,26 @@ const BADGES: Record<GpuVendor, { bg: string; fg: string; label: string; text: s
   apple: { bg: "#555", fg: "#fff", label: "Apple", text: "" },
 }
 
+const IMAGE_LOGOS: Partial<Record<GpuVendor, { src: string; className: string }>> = {
+  nvidia: { src: nvidiaLogo, className: "size-5 shrink-0" },
+  amd: { src: amdLogo, className: "h-5 w-auto shrink-0" },
+  intel: { src: intelLogo, className: "h-5 w-auto shrink-0" },
+}
+
 /** Small brand-colored mark for the GPU vendor; renders nothing for unknown vendors. */
 export function VendorLogo({ name, className }: { name: string; className?: string }) {
   const vendor = detectVendor(name)
   if (!vendor) return null
   const b = BADGES[vendor]
-  if (vendor === "nvidia") {
+  const image = IMAGE_LOGOS[vendor]
+  if (image) {
     return (
       <img
-        src={nvidiaLogo}
+        src={image.src}
         alt={b.label}
         title={b.label}
         data-vendor={vendor}
-        className={className ?? "size-5 shrink-0 rounded-[5px]"}
+        className={className ?? image.className}
       />
     )
   }
@@ -44,12 +53,6 @@ export function VendorLogo({ name, className }: { name: string; className?: stri
     >
       <title>{b.label}</title>
       <rect width="24" height="24" rx="5" fill={b.bg} />
-      {vendor === "amd" && <path d="M5 19 12 5l7 14h-3.5L12 12l-3.5 7z" fill={b.fg} />}
-      {vendor === "intel" && (
-        <text x="12" y="17" textAnchor="middle" fontSize="14" fontWeight="700" fontFamily="sans-serif" fill={b.fg}>
-          {b.text}
-        </text>
-      )}
       {vendor === "apple" && <circle cx="12" cy="13" r="6" fill={b.fg} />}
     </svg>
   )
