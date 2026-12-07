@@ -19,7 +19,7 @@ Service: `~/.config/systemd/user/media-server.service` (`systemctl --user status
 Dev UI: `pnpm dev` (port 5173, API proxied to `BACKEND_URL`, default `http://127.0.0.1:8780`).
 
 How it works: one GPU, so requests are queued and run one at a time. Whisper loads on the first recording and unloads after
-`WHISPER_IDLE_UNLOAD` s (300). ComfyUI starts on the first image request and stops after `COMFY_IDLE_STOP` s (600).
+`WHISPER_IDLE_UNLOAD` s (600). ComfyUI starts on the first image request and stops after `COMFY_IDLE_STOP` s (600).
 When the task type changes, the other side frees its VRAM. Requires ComfyUI in `COMFY_DIR` (default `~/ComfyUI`) with the models.
 
 ## Configuration (`backend/.env`)
@@ -30,7 +30,7 @@ When the task type changes, the other side frees its VRAM. Requires ComfyUI in `
 | `MEDIA_API_KEY` | empty | empty = no auth; otherwise `Authorization: Bearer <key>` is required (except `/health` and the UI page) |
 | `WHISPER_MODEL` | large-v3 | Whisper model |
 | `WHISPER_DEVICE`, `WHISPER_DEVICE_INDEX`, `WHISPER_COMPUTE` | auto, 0, auto | auto = CUDA GPU + float16 if present, else CPU + int8 |
-| `WHISPER_IDLE_UNLOAD`, `COMFY_IDLE_STOP` | 300, 600 | idle seconds before freeing |
+| `WHISPER_IDLE_UNLOAD`, `COMFY_IDLE_STOP` | 600, 600 | idle seconds before freeing |
 | `COMFY_DIR`, `COMFY_PORT`, `COMFY_ARGS` | ~/ComfyUI, 8189, empty | ComfyUI location, port, extra args (e.g. `--cpu`) |
 | `IMAGE_TIMEOUT` | 600 | max seconds per image |
 | `MEDIA_MAX_UPLOAD_MB` | 50 | audio upload size limit; larger files get `413` (0 = unlimited) |
@@ -79,7 +79,7 @@ c.images.generate(model="flux", prompt="red fox in snow", extra_body={"seed": 42
 
 Open `http://<machine-ip>:8780/`. It asks for the API key only if auth is on (kept in the tab's `sessionStorage`).
 The header, GPU / Models / Counters cards and the History / Logs menu stay pinned while the content scrolls.
-It shows GPU memory, load and temperature, model state, counters, VRAM buttons (same targets as `/unload`),
+It shows GPU memory, load and temperature, model state, counters, VRAM buttons (same targets as `/unload`, with a countdown to the automatic idle unload on the Whisper and ComfyUI ones),
 transcription and image history (search, Copy, Open image) and a log viewer. Status refreshes every 3 s, history every 5 s, logs every 3 s.
 
 Frontend code: `src/api/` (typed client, no React), `src/context/` (auth, status, UI state), `src/hooks/` (polling, history, log tail),

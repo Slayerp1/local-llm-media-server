@@ -22,7 +22,7 @@ class Settings:
     whisper_device: str = "auto"           # auto | cuda | cpu
     whisper_device_index: int = 0          # which GPU when there are several
     whisper_compute: str = "auto"          # auto = float16 on GPU, int8 on CPU (or any ctranslate2 type)
-    whisper_idle_unload: int = 300
+    whisper_idle_unload: int = 600
     whisper_log_text: bool = True          # False = do not write transcription text to the logs
 
     comfy_dir: Path = Path.home() / "ComfyUI"

@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription } from "@/components/ui/card"
 import type { UnloadTarget } from "@/api/types"
 import { useAuth } from "@/context/auth-context"
 import { useStatus } from "@/context/status-context"
+import { IdleTimer } from "./idle-timer"
 
 const ACTIONS: { target: UnloadTarget; label: string }[] = [
   { target: "whisper", label: "Unload Whisper" },
@@ -18,7 +19,7 @@ const ACTIONS: { target: UnloadTarget; label: string }[] = [
 
 export function FreeVramCard() {
   const { client } = useAuth()
-  const { refresh } = useStatus()
+  const { status, refresh } = useStatus()
   const [pending, setPending] = useState(false)
 
   const run = async (target: UnloadTarget) => {
@@ -40,7 +41,15 @@ export function FreeVramCard() {
         <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Free VRAM</span>
         <div className="flex flex-wrap gap-2">
           {ACTIONS.map((a) => (
-            <Button key={a.target} size="sm" variant="outline" disabled={pending} onClick={() => run(a.target)}>{a.label}</Button>
+            <Button key={a.target} size="sm" variant="outline" disabled={pending} onClick={() => run(a.target)}>
+              {a.label}
+              {a.target === "whisper" && (
+                <IdleTimer active={status?.whisper.loaded} seconds={status?.whisper.unload_in_s} busy={status?.busy} />
+              )}
+              {a.target === "comfyui_stop" && (
+                <IdleTimer active={status?.comfyui.running} seconds={status?.comfyui.unload_in_s} busy={status?.busy} />
+              )}
+            </Button>
           ))}
           <AlertDialog>
             <AlertDialogTrigger render={<Button size="sm" variant="destructive" disabled={pending}>Unload everything</Button>} />
@@ -57,7 +66,8 @@ export function FreeVramCard() {
           </AlertDialog>
         </div>
         <CardDescription className="text-xs">
-          Refused while a request is processed; models reload on the next request.
+          {status ? `Auto-unload after ${Math.round(status.whisper.idle_timeout_s / 60)} min idle (Whisper), ${Math.round(status.comfyui.idle_timeout_s / 60)} min (ComfyUI). ` : ""}
+          Manual unload is refused while a request runs.
         </CardDescription>
       </CardContent>
     </Card>

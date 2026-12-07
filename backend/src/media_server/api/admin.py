@@ -29,12 +29,16 @@ def create_router(c: Container) -> APIRouter:
         host = "localhost" if s.host in ("127.0.0.1", "localhost", "::1") else (lan_ip() or "localhost")
         return f"http://{host}:{s.port}"
 
+    def idle(resource):
+        """Seconds until the idle unload (None while a request is running or nothing is loaded)."""
+        return None if c.gpu.busy else resource.unload_in_s()
+
     @secured.get("/status")
     def status():
         return {"address": address(), "uptime_s": c.stats.uptime_s, "busy": c.gpu.busy, "queued": c.gpu.waiting, "max_queue": c.gpu.max_queue, "stats": c.stats.counters,
-                "whisper": {"model": c.whisper.model_name, "loaded": c.whisper.active,
+                "whisper": {"model": c.whisper.model_name, "loaded": c.whisper.active, "unload_in_s": idle(c.whisper), "idle_timeout_s": c.whisper.idle_timeout,
                             "device": c.whisper.resolve_runtime()[0], "compute": c.whisper.resolve_runtime()[1]},
-                "comfyui": c.comfy.info(), "image_models": c.workflows.models, "gpu": c.monitor.snapshot(), "gpus": c.monitor.all()}
+                "comfyui": {**c.comfy.info(), "unload_in_s": idle(c.comfy), "idle_timeout_s": c.comfy.idle_timeout}, "image_models": c.workflows.models, "gpu": c.monitor.snapshot(), "gpus": c.monitor.all()}
 
     @secured.get("/logs/whisper")
     def whisper_logs(n: int = 50):

@@ -35,6 +35,12 @@ class GpuResource(ABC):
     async def evict(self) -> None:
         """Releases everything (idle timeout, shutdown)."""
 
+    def unload_in_s(self) -> Optional[int]:
+        """Seconds until the idle timeout evicts this resource (None: nothing loaded or no timeout)."""
+        if not self.active or not self.idle_timeout:
+            return None
+        return max(0, int(self.idle_timeout - (time.time() - self.last_used)))
+
     async def reap_if_idle(self) -> None:
         if self.active and self.idle_timeout and time.time() - self.last_used > self.idle_timeout:
             await self.evict()
@@ -84,7 +90,7 @@ class GpuCoordinator:
 class IdleReaper:
     """Background task: evicts resources that were idle longer than their timeout."""
 
-    def __init__(self, coordinator: GpuCoordinator, interval: int = 30):
+    def __init__(self, coordinator: GpuCoordinator, interval: int = 10):
         self._c = coordinator
         self._interval = interval
         self._task: Optional[asyncio.Task] = None

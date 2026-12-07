@@ -17,7 +17,7 @@ curl -s localhost:8780/health                                # {"status":"ok"} w
 ```
 
 Without systemd: `cd ~/media-server/backend && ./run.sh`. After any `.env` change: restart the service.
-Whisper loads on the first recording (unloads after 5 min idle); ComfyUI starts on the first image (stops after 10 min idle),
+Whisper loads on the first recording (unloads after 10 min idle); ComfyUI starts on the first image (stops after 10 min idle; the Free VRAM bar counts down to it),
 so the first request after a pause is a dozen or so seconds slower.
 
 ## Image models

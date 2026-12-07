@@ -41,6 +41,14 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
                     "detail": f"audio file is larger than the {c.settings.max_upload_mb} MB limit"})
         return await call_next(request)
 
+    @app.middleware("http")
+    async def no_stale_ui(request: Request, call_next):
+        """The UI shell must be revalidated on every load, so a new build is picked up (assets are content-hashed)."""
+        response = await call_next(request)
+        if request.method == "GET" and not request.url.path.startswith(("/assets/", "/v1/", "/logs/", "/status")):
+            response.headers.setdefault("Cache-Control", "no-cache")
+        return response
+
     for module in (audio, images, admin):
         app.include_router(module.create_router(c))
     # the web UI (static Next.js export) goes last so it never shadows an API route
