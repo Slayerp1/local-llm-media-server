@@ -1,9 +1,26 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from media_server.container import Container
 from media_server.core.logs import LogViewer
 from media_server.core.net import lan_ip
+
+
+MAX_RESPONSE_BYTES = 20_000     # logs and history responses are capped, older data is not needed
+
+
+def cap_bytes(items: list, newest_first: bool) -> list:
+    """Keeps the newest items whose serialized size fits in MAX_RESPONSE_BYTES (at least one)."""
+    ordered = items if newest_first else items[::-1]
+    kept, size = [], 2
+    for item in ordered:
+        size += len(json.dumps(item, ensure_ascii=False).encode("utf-8")) + 1
+        if kept and size > MAX_RESPONSE_BYTES:
+            break
+        kept.append(item)
+    return kept if newest_first else kept[::-1]
 
 
 class UnloadRequest(BaseModel):
@@ -42,21 +59,22 @@ def create_router(c: Container) -> APIRouter:
 
     @secured.get("/logs/whisper")
     def whisper_logs(n: int = 50):
-        """Most recent transcription requests (newest first, max 200; restored from logs/whisper.log after a restart)."""
+        """Most recent transcription requests (newest first, max 200 and 20 KB; restored from logs/whisper.log after a restart)."""
         h = c.whisper_history
-        return {"count": min(max(n, 1), len(h)), "log_file": h.path, "entries": h.recent(n)}
+        entries = cap_bytes(h.recent(n), newest_first=True)
+        return {"count": len(entries), "log_file": h.path, "entries": entries}
 
     @secured.get("/logs/images")
     def image_logs(n: int = 50):
-        """Most recent image generation requests (newest first, max 200; restored from logs/images.log after a restart)."""
-        return {"entries": c.image_history.recent(n)}
+        """Most recent image generation requests (newest first, max 200 and 20 KB; restored from logs/images.log after a restart)."""
+        return {"entries": cap_bytes(c.image_history.recent(n), newest_first=True)}
 
     @secured.get("/logs/{name}/tail")
     def read_log(name: str, n: int = 200):
         """Tail of a log file: whisper, server or comfyui (dashboard log viewer)."""
         if name not in LogViewer.FILES:
             raise HTTPException(status_code=404, detail=f"unknown log, choose one of: {', '.join(LogViewer.FILES)}")
-        return {"name": name, "lines": c.logs.tail(name, min(max(n, 1), 2000))}
+        return {"name": name, "lines": cap_bytes(c.logs.tail(name, min(max(n, 1), 2000)), newest_first=False)}
 
     @secured.post("/unload")
     async def unload(req: UnloadRequest):

@@ -52,7 +52,7 @@ When the task type changes, the other side frees its VRAM. Requires ComfyUI in `
 | GET | `/v1/images/files/{name}` | download an image made with `response_format=url` |
 | GET | `/v1/models` | `whisper-1`, `large-v3`, `flux`, `juggernaut`, `realvis` |
 | GET | `/status` | uptime, busy, counters, Whisper/ComfyUI state, `gpu` and `gpus` |
-| GET | `/logs/whisper?n=50`, `/logs/images?n=50` | recent requests (newest first, max 200, restored from the log files after a restart) |
+| GET | `/logs/whisper?n=50`, `/logs/images?n=50` | recent requests (newest first, max 200 and 20 KB per response, restored from the log files after a restart) |
 | GET | `/logs/{whisper,server,comfyui}/tail?n=200` | log tail |
 | POST | `/unload` | `{"target": "all\|whisper\|comfyui\|comfyui_stop"}`; `409` while busy |
 | GET | `/health` | `{"status":"ok"}`, no key needed |
