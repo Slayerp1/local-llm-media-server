@@ -34,8 +34,9 @@ Unknown names (e.g. `dall-e-3`) give `flux`. Size `WxH`, each side 256-2048.
 
 ## Dashboard
 
-Open `http://192.168.5.73:8780/`. It shows GPU memory and temperature, Whisper/ComfyUI state, counters, transcription and image
-history, and a log viewer. The buttons free VRAM (refused while a request is running; everything reloads on the next request):
+Open `http://192.168.5.73:8780/`. It shows GPU memory and temperature, Whisper/ComfyUI state, CPU and RAM, transcription and image
+history, and a log viewer. On a phone you can install it as an app named LLMS: Android Chrome > menu > *Install app* (needs HTTPS, otherwise it only adds a shortcut), iOS Safari > Share > *Add to Home Screen*.
+The buttons free VRAM (refused while a request is running; everything reloads on the next request):
 
 | Button | Effect |
 |---|---|

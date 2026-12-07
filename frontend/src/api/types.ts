@@ -7,6 +7,11 @@ export interface GpuInfo {
   temp_c: number
 }
 
+export interface SystemInfo {
+  cpu: { name: string; threads: number; util_percent: number; load_1m: number }
+  ram: { used_mb: number; total_mb: number }
+}
+
 export interface ServerStatus {
   address: string
   uptime_s: number
@@ -17,6 +22,7 @@ export interface ServerStatus {
   image_models: string[]
   gpu: GpuInfo | null
   gpus: GpuInfo[]
+  system: SystemInfo | null
 }
 
 export interface TranscriptionEntry {

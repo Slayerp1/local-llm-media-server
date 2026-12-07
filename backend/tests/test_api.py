@@ -162,6 +162,10 @@ class PublicApiTests(ApiTestBase):
         self.assertFalse(w["comfyui"]["running"])
         self.assertIsNone(w["comfyui"]["unload_in_s"])
 
+    def test_status_includes_system_info(self):
+        self.c.system.snapshot = lambda: {"cpu": {"name": "X", "threads": 8, "util_percent": 5, "load_1m": 0.5}, "ram": {"used_mb": 1, "total_mb": 2}}
+        self.assertEqual(self.client.get("/status").json()["system"]["ram"], {"used_mb": 1, "total_mb": 2})
+
     def test_unknown_log_and_bad_unload_target(self):
         self.assertEqual(self.client.get("/logs/nope/tail").status_code, 404)
         self.assertEqual(self.client.post("/unload", json={"target": "nope"}).status_code, 400)

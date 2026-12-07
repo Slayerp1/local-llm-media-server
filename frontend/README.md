@@ -36,7 +36,10 @@ src/
   components/   history/, layout/, logs/, status/, vram/; ui/ is shadcn
   lib/          formatting and class-name helpers
   App.tsx, main.tsx
+public/         logo.svg, PWA manifest.webmanifest, sw.js (app-shell service worker) and icons/
 ```
+
+The PWA service worker is registered only in production builds and never caches API paths; icons are rendered from `public/logo.svg`.
 
 Tests live next to the code as `*.test.ts(x)`. Coverage excludes `components/ui/` (shadcn), `main.tsx` and test helpers.
 CI (`frontend_tests.yml`, Node 24) runs lint, build and `pnpm test:coverage`.

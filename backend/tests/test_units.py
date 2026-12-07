@@ -147,3 +147,29 @@ class LogLimitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SystemMonitorTests(unittest.TestCase):
+    def _proc(self, stat: str):
+        import tempfile
+        from pathlib import Path
+        d = Path(tempfile.mkdtemp())
+        (d / "cpuinfo").write_text("processor\t: 0\nmodel name\t: AMD  Ryzen 9 7950X\n")
+        (d / "meminfo").write_text("MemTotal:       16384000 kB\nMemFree:  100 kB\nMemAvailable:    8192000 kB\n")
+        (d / "stat").write_text(stat)
+        return d
+
+    def test_snapshot_reads_cpu_name_ram_and_utilisation(self):
+        from media_server.core.system import SystemMonitor
+        d = self._proc("cpu  100 0 100 800 0 0 0 0 0 0\n")
+        m = SystemMonitor(str(d))
+        first = m.snapshot()
+        self.assertEqual(first["cpu"]["name"], "AMD Ryzen 9 7950X")
+        self.assertEqual(first["cpu"]["util_percent"], 0)          # needs two samples
+        self.assertEqual(first["ram"], {"used_mb": 8000, "total_mb": 16000})
+        (d / "stat").write_text("cpu  200 0 200 900 0 0 0 0 0 0\n")  # +200 busy, +100 idle
+        self.assertEqual(m.snapshot()["cpu"]["util_percent"], 67)
+
+    def test_missing_proc_gives_none(self):
+        from media_server.core.system import SystemMonitor
+        self.assertIsNone(SystemMonitor("/nonexistent").snapshot())

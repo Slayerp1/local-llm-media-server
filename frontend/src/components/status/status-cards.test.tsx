@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react"
 import { makeStatus } from "@/test-utils"
-import { CountersCard } from "./counters-card"
 import { GpuCard } from "./gpu-card"
 import { ModelsCard } from "./models-card"
 import { StateBadge } from "./state-badge"
 import { StatusCards } from "./status-cards"
+import { SystemCard } from "./system-card"
 
 let status: ReturnType<typeof makeStatus> | undefined
 vi.mock("@/context/status-context", () => ({ useStatus: () => ({ status, refresh: vi.fn() }) }))
@@ -60,20 +60,6 @@ describe("ModelsCard", () => {
   })
 })
 
-describe("CountersCard", () => {
-  it("shows the counters", () => {
-    render(<CountersCard />)
-    const row = (label: string) => screen.getByText(label).parentElement!.textContent
-    expect([row("Transcriptions"), row("Images"), row("Errors")]).toEqual(["Transcriptions7", "Images3", "Errors1"])
-  })
-
-  it("defaults to zero without status", () => {
-    status = undefined
-    render(<CountersCard />)
-    expect(screen.getAllByText("0")).toHaveLength(3)
-  })
-})
-
 describe("StateBadge", () => {
   it("is green when on and muted when off", () => {
     const { rerender } = render(<StateBadge on onLabel="up" offLabel="down" />)
@@ -88,6 +74,23 @@ describe("StateBadge", () => {
 describe("StatusCards", () => {
   it("renders the three cards", () => {
     render(<StatusCards />)
-    for (const title of ["GPU", "Models", "Counters"]) expect(screen.getByText(title)).toBeTruthy()
+    for (const title of ["System", "GPU", "Models"]) expect(screen.getByText(title)).toBeTruthy()
+  })
+})
+
+describe("SystemCard", () => {
+  it("shows the CPU name with its vendor logo, RAM and CPU load", () => {
+    render(<SystemCard />)
+    expect(screen.getByText("AMD Ryzen 7 5700G")).toBeTruthy()
+    expect(screen.getByAltText("AMD")).toBeTruthy()
+    expect(screen.getByText("4000 / 32000 MB")).toBeTruthy()
+    expect(screen.getByText("7 % · 16 threads")).toBeTruthy()
+  })
+
+  it("falls back without system info", () => {
+    status = makeStatus({ system: null })
+    render(<SystemCard />)
+    expect(screen.getByText("No system info")).toBeTruthy()
+    expect(screen.getAllByText("-")).toHaveLength(2)
   })
 })

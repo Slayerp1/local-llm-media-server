@@ -55,7 +55,7 @@ def create_router(c: Container) -> APIRouter:
         return {"address": address(), "uptime_s": c.stats.uptime_s, "busy": c.gpu.busy, "queued": c.gpu.waiting, "max_queue": c.gpu.max_queue, "stats": c.stats.counters,
                 "whisper": {"model": c.whisper.model_name, "loaded": c.whisper.active, "unload_in_s": idle(c.whisper), "idle_timeout_s": c.whisper.idle_timeout,
                             "device": c.whisper.resolve_runtime()[0], "compute": c.whisper.resolve_runtime()[1]},
-                "comfyui": {**c.comfy.info(), "unload_in_s": idle(c.comfy), "idle_timeout_s": c.comfy.idle_timeout}, "image_models": c.workflows.models, "gpu": c.monitor.snapshot(), "gpus": c.monitor.all()}
+                "comfyui": {**c.comfy.info(), "unload_in_s": idle(c.comfy), "idle_timeout_s": c.comfy.idle_timeout}, "image_models": c.workflows.models, "gpu": c.monitor.snapshot(), "gpus": c.monitor.all(), "system": c.system.snapshot()}
 
     @secured.get("/logs/whisper")
     def whisper_logs(n: int = 50):

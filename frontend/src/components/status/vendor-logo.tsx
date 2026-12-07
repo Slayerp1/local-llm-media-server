@@ -16,7 +16,7 @@ export function detectVendor(name: string): GpuVendor | null {
 
 const LABELS: Record<GpuVendor, string> = {
   nvidia: "NVIDIA",
-  amd: "AMD Radeon",
+  amd: "AMD",
   intel: "Intel",
   apple: "Apple",
 }

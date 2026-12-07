@@ -13,6 +13,7 @@ export function makeStatus(over: Partial<ServerStatus> = {}): ServerStatus {
     image_models: ["flux", "juggernaut"],
     gpu,
     gpus: [gpu],
+    system: { cpu: { name: "AMD Ryzen 7 5700G", threads: 16, util_percent: 7, load_1m: 0.5 }, ram: { used_mb: 4000, total_mb: 32000 } },
     ...over,
   }
 }

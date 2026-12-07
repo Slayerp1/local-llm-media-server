@@ -57,7 +57,7 @@ When the task type changes, the other side frees its VRAM. Requires ComfyUI in `
 | POST | `/v1/images/generations` | image generation (JSON) |
 | GET | `/v1/images/files/{name}` | download an image made with `response_format=url` |
 | GET | `/v1/models` | `whisper-1`, `large-v3`, `flux`, `juggernaut`, `realvis` |
-| GET | `/status` | uptime, busy, counters, Whisper/ComfyUI state, `gpu` and `gpus` |
+| GET | `/status` | uptime, busy, counters, Whisper/ComfyUI state, `gpu` and `gpus`, `system` (CPU name, threads, load; RAM; read from `/proc`) |
 | GET | `/logs/whisper?n=50`, `/logs/images?n=50` | recent requests (newest first, max 200 and 20 KB per response, restored from the log files after a restart) |
 | GET | `/logs/{whisper,server,comfyui}/tail?n=200` | log tail |
 | POST | `/unload` | `{"target": "all\|whisper\|comfyui\|comfyui_stop"}`; `409` while busy |
@@ -89,9 +89,17 @@ c.images.generate(model="flux", prompt="red fox in snow", extra_body={"seed": 42
 ## Dashboard
 
 Open `http://<machine-ip>:8780/`. It asks for the API key only if auth is on (kept in the tab's `sessionStorage`).
-The header, GPU / Models / Counters cards and the History / Logs menu stay pinned while the content scrolls.
-It shows GPU memory, load and temperature, model state, counters, VRAM buttons (same targets as `/unload`, with a countdown to the automatic idle unload on the Whisper and ComfyUI ones),
+The header, System / GPU / Models cards and the History / Logs menu stay pinned while the content scrolls.
+It shows GPU memory, load and temperature, model state, CPU and RAM, VRAM buttons (same targets as `/unload`, with a countdown to the automatic idle unload on the Whisper and ComfyUI ones),
 transcription and image history (search, Copy, Open image) and a log viewer. Status refreshes every 3 s, history every 5 s, logs every 3 s.
+
+### Install on a phone (PWA)
+
+The dashboard is an installable web app (`frontend/public/manifest.webmanifest`, `sw.js`, `icons/`), shown as **LLMS** on the home screen.
+- **Android (Chrome):** menu > *Install app*. Chrome only offers a real install on **HTTPS** (or `localhost`); over plain `http://<machine-ip>:8780` it adds a shortcut instead.
+- **iOS (Safari):** Share > *Add to Home Screen* (works over HTTP).
+- The service worker caches only the app shell (network first, so a rebuilt dashboard shows immediately). API calls (`/status`, `/logs`, `/v1`, ...) are never cached.
+- It is registered only in the production build (`pnpm build`), not in `pnpm dev`.
 
 Frontend code: `src/api/` (typed client, no React), `src/context/` (auth, status, UI state), `src/hooks/` (polling, history, log tail),
 `src/components/` (`layout`, `status`, `vram`, `history`, `logs`, `ui` = shadcn).

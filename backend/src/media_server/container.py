@@ -8,6 +8,7 @@ from media_server.config import Settings
 from media_server.core.auth import ApiKeyAuth
 from media_server.core.events import EventBus
 from media_server.core.gpu import GpuCoordinator, GpuMonitor, IdleReaper
+from media_server.core.system import SystemMonitor
 from media_server.core.history import HistoryStore, image_history, whisper_history
 from media_server.core.logs import LogViewer
 from media_server.core.stats import StatsCollector
@@ -26,6 +27,7 @@ class Container:
     gpu: GpuCoordinator
     reaper: IdleReaper
     monitor: GpuMonitor
+    system: SystemMonitor
     workflows: WorkflowFactory
     transcriptions: TranscriptionService
     images: ImageService
@@ -41,7 +43,7 @@ class Container:
         workflows = WorkflowFactory(s.flux_workflow_file)
         return cls(
             settings=s, auth=ApiKeyAuth(s.api_key), bus=bus, stats=StatsCollector(bus),
-            whisper=whisper, comfy=comfy, gpu=gpu, reaper=IdleReaper(gpu), monitor=GpuMonitor(s.whisper_device_index),
+            whisper=whisper, comfy=comfy, gpu=gpu, reaper=IdleReaper(gpu), monitor=GpuMonitor(s.whisper_device_index), system=SystemMonitor(),
             workflows=workflows,
             transcriptions=TranscriptionService(s, whisper, gpu, bus),
             images=ImageService(s, comfy, workflows, gpu, bus),
