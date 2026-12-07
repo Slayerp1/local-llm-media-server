@@ -15,7 +15,7 @@ python -m unittest tests.test_api.AuthTests.test_health_stays_open           # a
 python tests/test_openai_client.py --skip-flux        # end-to-end, needs a running server + `openai` package; NOT part of CI
 ```
 
-Frontend (run from `frontend/`, pnpm): `pnpm dev` (port 5173, proxies the API to `BACKEND_URL`), `pnpm build` (`tsc -b && vite build` -> `dist/`), `pnpm lint` (oxlint), `pnpm test` (vitest + Testing Library, jsdom; `pnpm test src/api/client.test.ts` for one file, `-t "name"` for one test), `pnpm test:coverage`. Tests live next to the code as `*.test.ts(x)`. The backend serves `frontend/dist`, so UI changes only show on port 8780 after `pnpm build`.
+Frontend (run from `frontend/`, pnpm): `pnpm dev` (port 5173, proxies the API to `BACKEND_URL`), `pnpm build` (`tsc -b && vite build` -> `dist/`), `pnpm lint` (oxlint), `pnpm test` (vitest + Testing Library, jsdom; `pnpm test src/api/client.test.ts` for one file, `-t "name"` for one test), `pnpm test:coverage`. Tests live next to the code as `*.test.ts(x)`. The backend serves `frontend/dist`, so UI changes only show on port 8780 after `pnpm build`. `frontend/README.md` and `backend/README.md` hold the per-package setup and layout; keep them in step with this file.
 
 Two path-filtered GitHub workflows. `backend_tests.yml` installs `requirements.txt` without the `nvidia-*` wheels, runs the three test modules **listed explicitly** (a new `tests/test_*.py` must be added to the workflow), and fails under 70% coverage. `frontend_tests.yml` (Node 24, pnpm) runs lint, build and `pnpm test:coverage`. On pushes to `main` the backend workflow also commits `.github/badges/coverage.svg` back as a bot commit, so `git pull --rebase --autostash` before pushing.
 
@@ -27,6 +27,7 @@ Two path-filtered GitHub workflows. `backend_tests.yml` installs `requirements.t
 - **Errors:** services raise `ServiceError(status, detail, headers)` and `app.py` turns it into the HTTP response, so services stay free of FastAPI.
 - **ComfyUI:** `comfy/process.py` starts/stops the subprocess, `client.py` is the HTTP client (queue prompt, poll history, fetch PNG), `workflows.py` builds graphs per model family (`workflows_flux.json` is the FLUX template; SDXL graphs are built in code). Unknown model names fall back to `flux`.
 - **Frontend:** `src/api/` is a typed client with no React, `src/context/` holds auth/status/UI state, `src/hooks/` the polling hooks, `src/components/` the UI (`ui/` is shadcn).
+  The dev server proxies only the paths listed in `apiPaths` in `vite.config.ts` (`/status /unload /logs /v1 /health`); add any new backend route prefix there. Coverage excludes `components/ui/`, `main.tsx` and test helpers.
 
 ## Conventions and gotchas
 

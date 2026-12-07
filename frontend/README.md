@@ -1,6 +1,42 @@
-# local-llm-media-server UI
+# Frontend
 
-Vite + React 19 + TypeScript + Tailwind + shadcn/ui. See ../README.md ("Project layout and frontend").
+Dashboard for local-llm-media-server: status, GPU/VRAM and idle-unload countdowns, request history and log tails.
+Vite + React 19 + TypeScript + Tailwind 4 + shadcn/ui, managed with pnpm.
 
-    pnpm install && pnpm build   # served by the backend from dist/
-    pnpm dev                     # dev server with API proxy
+## Commands
+
+```bash
+pnpm install
+pnpm dev               # dev server on :5173, API proxied to BACKEND_URL (default http://127.0.0.1:8780)
+pnpm build             # tsc -b && vite build -> dist/
+pnpm lint              # oxlint
+pnpm test              # vitest (jsdom + Testing Library)
+pnpm test:coverage
+pnpm test src/api/client.test.ts      # one file
+pnpm test -t "name"                   # one test
+```
+
+The backend serves `dist/` at `/` (port 8780), so UI changes only show there after `pnpm build`.
+In dev, the proxy covers `/status`, `/unload`, `/logs`, `/v1` and `/health`, so there is no CORS to configure.
+If the backend has `MEDIA_API_KEY` set, the dashboard shows a login screen and asks for the key.
+
+```bash
+BACKEND_URL=http://192.168.1.50:8780 pnpm dev      # point the dev server at another machine
+```
+
+## Layout
+
+```
+src/
+  api/          typed API client and response types (no React)
+  context/      auth, status and UI state
+  hooks/        polling, countdown, history and log-tail hooks
+  components/   history/, layout/, logs/, status/, vram/; ui/ is shadcn
+  lib/          formatting and class-name helpers
+  App.tsx, main.tsx
+```
+
+Tests live next to the code as `*.test.ts(x)`. Coverage excludes `components/ui/` (shadcn), `main.tsx` and test helpers.
+CI (`frontend_tests.yml`, Node 24) runs lint, build and `pnpm test:coverage`.
+
+See the [root README](../README.md) for the API the dashboard talks to.
