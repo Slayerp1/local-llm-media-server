@@ -14,7 +14,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['src/**/*.test.{ts,tsx}'],
-    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/components/ui/**', 'src/**/*.test.*', 'src/main.tsx'], reporter: ['text', 'json-summary', 'cobertura'] },
+    setupFiles: ['src/setup-tests.ts'],
+    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/components/ui/**', 'src/**/*.test.*', 'src/main.tsx', 'src/setup-tests.ts', 'src/test-utils.tsx'], reporter: ['text', 'json-summary', 'cobertura'] },
   },
   server: { proxy: Object.fromEntries(apiPaths.map((p) => [p, backend])) },   // dev: same origin as the API, no CORS
 })
