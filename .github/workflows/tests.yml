@@ -30,12 +30,12 @@ jobs:
       - name: Coverage report
         if: always()
         run: |
-          coverage report
+          coverage xml
           {
             echo "## Coverage"
             coverage report --format=markdown
           } >> "$GITHUB_STEP_SUMMARY"
-          coverage xml
+          coverage report --fail-under=70
       - uses: actions/upload-artifact@v7
         if: always()
         with:
