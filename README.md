@@ -152,3 +152,5 @@ python backend/tests/test_openai_client.py [--skip-flux]                       #
 ```
 
 Client test output goes to `backend/tests/out/`; `MEDIA_URL` changes the address.
+
+<!-- Example PR created by hermeszewski -->
