@@ -39,6 +39,7 @@ When the task type changes, the other side frees its VRAM. Requires ComfyUI in `
 |---|---|---|
 | `MEDIA_HOST`, `MEDIA_PORT` | 0.0.0.0, 8780 | bind address |
 | `MEDIA_API_KEY` | empty | empty = no auth; otherwise `Authorization: Bearer <key>` is required (except `/health` and the UI page) |
+| `MEDIA_ALLOW_NO_AUTH` | 0 | 1 = start with an empty `MEDIA_API_KEY` on a non-loopback `MEDIA_HOST`; otherwise the server refuses to start |
 | `WHISPER_MODEL` | large-v3 | Whisper model |
 | `WHISPER_DEVICE`, `WHISPER_DEVICE_INDEX`, `WHISPER_COMPUTE` | auto, 0, auto | auto = CUDA GPU + float16 if present, else CPU + int8 |
 | `WHISPER_IDLE_UNLOAD`, `COMFY_IDLE_STOP` | 600, 600 | idle seconds before freeing |
@@ -139,7 +140,8 @@ The first recording after a pause is slower because Whisper reloads.
 ## Security
 
 With auth off and `MEDIA_HOST=0.0.0.0` (the default) anyone on the network can transcribe, generate images, read the logs
-(they contain recording text) and unload models. Set `MEDIA_API_KEY` or `MEDIA_HOST=127.0.0.1` to restrict it. There is no TLS.
+(they contain recording text) and unload models, so the server refuses to start that way unless `MEDIA_ALLOW_NO_AUTH=1`.
+Set `MEDIA_API_KEY` or `MEDIA_HOST=127.0.0.1` to restrict it. There is no TLS.
 
 ## Logs and tests
 

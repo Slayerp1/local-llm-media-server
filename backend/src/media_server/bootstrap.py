@@ -21,10 +21,14 @@ def run() -> None:
     ensure_cuda_libs()
     import uvicorn
     from media_server.app import create_app
-    from media_server.config import get_settings
+    from media_server.config import exposure_error, get_settings
     from media_server.core.logs import uvicorn_log_config
 
     s = get_settings()
-    if not s.api_key and s.host not in ("127.0.0.1", "localhost", "::1"):
-        print("WARNING: no MEDIA_API_KEY set, the API is open to everyone who can reach this port", file=sys.stderr)
+    err = exposure_error(s)
+    if err:
+        sys.exit(err)
+    if not s.api_key and s.allow_no_auth:
+        print("WARNING: no MEDIA_API_KEY set and MEDIA_ALLOW_NO_AUTH=1, the API is open to everyone who can reach "
+              "this port", file=sys.stderr)
     uvicorn.run(create_app(s), host=s.host, port=s.port, log_config=uvicorn_log_config(s))

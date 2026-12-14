@@ -5,12 +5,14 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from media_server.comfy.workflows import ImageParams, WorkflowFactory
+from media_server.config import Settings, exposure_error
 from media_server.core.errors import QueueFull
 from media_server.core.events import TRANSCRIPTION, EventBus, RequestFinished
 from media_server.core.gpu import GpuCoordinator, GpuResource, IdleReaper
@@ -19,6 +21,27 @@ from media_server.core.logs import PollingFilter, ResetOnLimitHandler
 from media_server.core.stats import StatsCollector
 from media_server.whisper.engine import Segment, Transcript
 from media_server.whisper.formats import get_formatter
+
+
+class ExposureTests(unittest.TestCase):
+    def test_open_api_on_a_network_address_is_refused(self):
+        for host in ("0.0.0.0", "::", "192.168.1.10", "media.lan"):
+            err = exposure_error(Settings(host=host, api_key=""))
+            self.assertIsNotNone(err, host)
+            self.assertIn("MEDIA_API_KEY", err)
+            self.assertIn("MEDIA_ALLOW_NO_AUTH=1", err)
+
+    def test_loopback_a_key_or_an_explicit_opt_out_is_allowed(self):
+        for host in ("127.0.0.1", "127.0.1.1", "localhost", "::1"):
+            self.assertIsNone(exposure_error(Settings(host=host, api_key="")), host)
+        self.assertIsNone(exposure_error(Settings(host="0.0.0.0", api_key="k")))
+        self.assertIsNone(exposure_error(Settings(host="0.0.0.0", api_key="", allow_no_auth=True)))
+
+    def test_opt_out_is_read_from_the_environment(self):
+        with unittest.mock.patch.dict("os.environ", {"MEDIA_ALLOW_NO_AUTH": "1"}):
+            self.assertTrue(Settings.from_env().allow_no_auth)
+        with unittest.mock.patch.dict("os.environ", {"MEDIA_ALLOW_NO_AUTH": "0"}):
+            self.assertFalse(Settings.from_env().allow_no_auth)
 
 
 class CodecTests(unittest.TestCase):
