@@ -13,6 +13,13 @@ from media_server.core.events import IMAGE, EventBus, RequestFinished
 from media_server.core.gpu import GpuCoordinator
 
 
+# Upper bounds for the free-form extensions. Without them one request (steps=100000, a megabyte prompt) holds
+# the GPU lock until `image_timeout`, and the queue limit cannot help because that first job never finishes.
+MAX_STEPS = 100
+MAX_CFG = 30.0
+MAX_PROMPT_CHARS = 4000
+
+
 @dataclass
 class ImageJob:
     prompt: str
@@ -45,6 +52,13 @@ class ImageService:
             raise ServiceError(400, "n must be between 1 and 4")
         if job.response_format not in ("b64_json", "url"):
             raise ServiceError(400, "response_format must be b64_json or url")
+        if job.steps is not None and not 1 <= job.steps <= MAX_STEPS:
+            raise ServiceError(400, f"steps must be between 1 and {MAX_STEPS}")
+        if job.cfg is not None and not 0 <= job.cfg <= MAX_CFG:     # also refuses NaN and infinity
+            raise ServiceError(400, f"cfg must be between 0 and {MAX_CFG:g}")
+        for name, text in (("prompt", job.prompt), ("negative_prompt", job.negative_prompt)):
+            if text is not None and len(text) > MAX_PROMPT_CHARS:
+                raise ServiceError(400, f"{name} must be at most {MAX_PROMPT_CHARS} characters")
         return parse_size(job.size)
 
     async def generate(self, job: ImageJob, client: str, base_url: str) -> dict:

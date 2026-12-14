@@ -280,6 +280,11 @@ class ImageApiTests(ApiTestBase):
             self.assertEqual(r.status_code, 404, p)
             self.assertNotIn("top secret", r.text)
 
+    def test_unbounded_params_are_a_400(self):
+        for extra in ({"steps": 100000}, {"cfg": 1000}, {"prompt": "x" * 4001}, {"negative_prompt": "x" * 4001}):
+            r = self.client.post("/v1/images/generations", json={"prompt": "cat", **extra})
+            self.assertEqual(r.status_code, 400, extra)
+
     def test_prompt_is_required(self):
         self.assertEqual(self.client.post("/v1/images/generations", json={}).status_code, 422)
 

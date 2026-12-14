@@ -259,6 +259,25 @@ class ImageServiceTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(cm.exception.status, 400)
         self.assertEqual((self.comfy.started, self.events), (0, []))
 
+    async def test_unbounded_params_are_refused_before_any_work(self):
+        svc = self.service()
+        long = "x" * 4001
+        for bad in (self.job(steps=0), self.job(steps=101), self.job(steps=100000), self.job(cfg=-0.1),
+                    self.job(cfg=30.5), self.job(cfg=float("nan")), self.job(cfg=float("inf")),
+                    self.job(prompt=long), self.job(negative_prompt=long)):
+            with self.assertRaises(ServiceError) as cm:
+                await svc.generate(bad, "c", "http://h/")
+            self.assertEqual(cm.exception.status, 400)
+        self.assertEqual((self.comfy.started, self.events), (0, []))
+
+    async def test_params_at_the_limits_are_accepted(self):
+        svc = self.service()
+        edge = "x" * 4000
+        for ok in (self.job(steps=1), self.job(steps=100), self.job(cfg=0.0), self.job(cfg=30.0),
+                   self.job(prompt=edge, negative_prompt=edge)):
+            await svc.generate(ok, "c", "http://h/")
+        self.assertEqual(len(self.comfy.generated), 5)
+
     async def test_success_publishes_an_ok_event(self):
         await self.service().generate(self.job(seed=5, steps=12), "9.9.9.9", "http://h/")
         e = self.events[0].entry

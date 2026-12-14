@@ -74,7 +74,7 @@ curl -s http://localhost:8780/v1/audio/transcriptions -H "Authorization: Bearer 
 
 **Images** fields: `prompt` (required), `model` (`flux` default | `juggernaut` | `realvis`; unknown names fall back to `flux`),
 `n` 1-4, `size` `WxH` (256-2048 each, default 1024x1024), `response_format` `b64_json` (default) | `url`.
-Extensions: `seed`, `steps` (20 flux / 28 SDXL), `cfg` (3.5 / 5.0), `negative_prompt` (SDXL only); with the `openai` library pass them via `extra_body`.
+Extensions: `seed`, `steps` (20 flux / 28 SDXL), `cfg` (3.5 / 5.0), `negative_prompt` (SDXL only); with the `openai` library pass them via `extra_body`. Limits: `steps` 1-100, `cfg` 0-30, `prompt` and `negative_prompt` at most 4000 characters; anything else is a 400.
 Response: `{"created", "model", "data": [{"b64_json" | "url", "seed"}]}`.
 Errors: `400` bad parameters, `422` missing prompt, `502` ComfyUI crashed, `503` queue full (both endpoints), `504` startup or generation timeout.
 Timings on an RTX 3060: SDXL about 20 s, FLUX about 60 s per image, plus about 15 s if ComfyUI has to start.
