@@ -3,6 +3,7 @@ import asyncio
 import logging
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -12,7 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from media_server.comfy.workflows import ImageParams, WorkflowFactory
 from media_server.core.errors import QueueFull
 from media_server.core.events import TRANSCRIPTION, EventBus, RequestFinished
-from media_server.core.gpu import GpuCoordinator, GpuResource
+from media_server.core.gpu import GpuCoordinator, GpuResource, IdleReaper
 from media_server.core.history import JsonLinesCodec, WhisperCodec
 from media_server.core.logs import PollingFilter, ResetOnLimitHandler
 from media_server.core.stats import StatsCollector
@@ -119,6 +120,98 @@ class QueueTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(gpu.waiting, 19)
         release.set()
         await asyncio.gather(*tasks)
+
+
+class IdleReaperTests(unittest.IsolatedAsyncioTestCase):
+    class _Res(GpuResource):
+        """Inactive resource (holds nothing) that counts its evictions."""
+        active = False
+
+        def __init__(self, idle_timeout=0, age=0.0):
+            super().__init__(idle_timeout)
+            self.evicted = 0
+            if age:
+                self.last_used -= age
+
+        async def release_vram(self):
+            pass
+
+        async def evict(self):
+            self.evicted += 1
+
+    class _Loaded(_Res):
+        """Active resource (holds VRAM) that counts its evictions."""
+        active = True
+
+    async def _wait_until(self, predicate, timeout=2.0):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if predicate():
+                return True
+            await asyncio.sleep(0.01)
+        return False
+
+    async def test_reap_if_idle_evicts_only_when_truly_idle(self):
+        idle = self._Loaded(idle_timeout=60, age=120)          # active + timed out -> evicted
+        fresh = self._Loaded(idle_timeout=60, age=1)            # still inside the timeout
+        forever = self._Loaded(idle_timeout=0, age=10_000)      # no timeout -> never reaped
+        inactive = self._Res(idle_timeout=1, age=10_000)         # holds nothing -> not reaped
+
+        for r in (idle, fresh, forever, inactive):
+            await r.reap_if_idle()
+
+        self.assertEqual(idle.evicted, 1)
+        self.assertEqual(fresh.evicted, 0)
+        self.assertEqual(forever.evicted, 0)
+        self.assertEqual(inactive.evicted, 0)
+
+    def test_unload_in_s_is_none_when_inactive_or_without_timeout(self):
+        self.assertIsNone(self._Res(idle_timeout=60).unload_in_s())
+        self.assertIsNone(self._Loaded(idle_timeout=0, age=10_000).unload_in_s())
+
+    def test_unload_in_s_counts_down_and_never_goes_negative(self):
+        r = self._Loaded(idle_timeout=60)
+        r.last_used = time.time() - 10
+        left = r.unload_in_s()
+        self.assertIsInstance(left, int)
+        self.assertGreaterEqual(left, 0)
+        self.assertLessEqual(left, 60)
+
+        r.last_used = time.time() - 10_000   # long overdue -> clamped to 0
+        self.assertEqual(r.unload_in_s(), 0)
+
+    async def test_background_reaper_evicts_idle_resource_and_stop_cancels(self):
+        idle = self._Loaded(idle_timeout=1, age=60)      # already overdue
+        keep = self._Loaded(idle_timeout=3600)           # used just now
+        forever = self._Loaded(idle_timeout=0, age=10_000)
+
+        coordinator = GpuCoordinator([idle, keep, forever])
+        reaper = IdleReaper(coordinator, interval=0.01)
+        reaper.start()
+
+        self.assertTrue(await self._wait_until(lambda: idle.evicted >= 1))
+        self.assertEqual(keep.evicted, 0)
+        self.assertEqual(forever.evicted, 0)
+
+        reaper.stop()
+        await asyncio.sleep(0.05)
+        after_stop = idle.evicted
+        await asyncio.sleep(0.05)
+        self.assertEqual(idle.evicted, after_stop)   # task cancelled: no further sweeps
+
+    async def test_busy_coordinator_blocks_reaping(self):
+        idle = self._Loaded(idle_timeout=1, age=60)
+        coordinator = GpuCoordinator([idle])
+        reaper = IdleReaper(coordinator, interval=0.01)
+
+        async with coordinator.exclusive():
+            reaper.start()
+            await asyncio.sleep(0.05)
+            self.assertTrue(coordinator.busy)
+            self.assertEqual(idle.evicted, 0)   # GPU busy -> nothing is evicted
+
+        self.assertTrue(await self._wait_until(lambda: idle.evicted >= 1))
+        reaper.stop()
 
 
 class LogLimitTests(unittest.TestCase):
